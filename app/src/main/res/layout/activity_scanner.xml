@@ -1,25 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingTop="40dp"
-    android:background="#000000"> <androidx.camera.view.PreviewView
-    android:id="@+id/previewView"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:layout_above="@id/btnCapture"
-    android:layout_marginBottom="20dp" />
+    android:background="#000000">
+
+    <androidx.camera.view.PreviewView
+        android:id="@+id/previewView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_above="@+id/scanFrame"
+            android:background="#99000000" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_below="@+id/scanFrame"
+            android:background="#99000000" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignTop="@+id/scanFrame"
+            android:layout_alignBottom="@+id/scanFrame"
+            android:layout_toLeftOf="@+id/scanFrame"
+            android:background="#99000000" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignTop="@+id/scanFrame"
+            android:layout_alignBottom="@+id/scanFrame"
+            android:layout_toRightOf="@+id/scanFrame"
+            android:background="#99000000" />
+
+        <View
+            android:id="@+id/scanFrame"
+            android:layout_width="320dp"
+            android:layout_height="200dp"
+            android:layout_centerInParent="true"
+            android:background="@drawable/scanner_box_border" />
+    </RelativeLayout>
+
+    <TextView
+        android:id="@+id/tvDetectedText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="80dp"
+        android:text="বোল্ড নাম্বার প্লেটটি বক্সে রাখুন"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
+        android:textSize="18sp" />
 
     <Button
         android:id="@+id/btnCapture"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true"
-        android:layout_centerHorizontal="true"
-        android:layout_marginBottom="30dp"
-        android:padding="15dp"
-        android:text="টেক্সট সেভ করুন"
-        android:textSize="18sp"
-        android:backgroundTint="#2196F3" />
-
-</RelativeLayout>
+        android:layout_width="200dp"
+        android:layout_height="60dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="50dp"
+        android:text="সেভ করুন"
+        android:backgroundTint="#2E7D32"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold" />
+</FrameLayout>

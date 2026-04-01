@@ -34,55 +34,59 @@ public class MainActivity extends AppCompatActivity {
 
     private LinearLayout layoutResult;
     private TextView tvResultIcon, tvResultMessage;
-
-    // পাম্পের নাম ও ঠিকানার নতুন ভিউ
     private TextView tvPumpName, tvPumpAddress;
     private ImageButton btnEditPump;
+
+    // নতুন বাটন ডিক্লেয়ার
+    private Button btnViewHistory;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // ১. পাম্পের নাম ও ঠিকানার আইডিগুলো খুঁজে বের করা
+        // UI Initialization
         tvPumpName = findViewById(R.id.tvPumpName);
         tvPumpAddress = findViewById(R.id.tvPumpAddress);
         btnEditPump = findViewById(R.id.btnEditPump);
-
-        // ২. সেভ করা পাম্পের নাম লোড করা
-        loadPumpDetails();
-
-        // ৩. এডিট বাটনে ক্লিক করলে ডায়ালগ বক্স দেখানো
-        btnEditPump.setOnClickListener(v -> showEditDialog());
-
-        // তোমার আগের আইডিগুলো
         etVehicleNumber = findViewById(R.id.etVehicleNumber);
         etRestrictionTime = findViewById(R.id.etRestrictionTime);
         swVerify = findViewById(R.id.swVerify);
-
         layoutResult = findViewById(R.id.layoutResult);
         tvResultIcon = findViewById(R.id.tvResultIcon);
         tvResultMessage = findViewById(R.id.tvResultMessage);
 
+        // হিস্ট্রি বাটন আইডি সেট (XML এ এই আইডিটা দিবি)
+        btnViewHistory = findViewById(R.id.btnViewHistory);
+
         db = new DatabaseHelper(this);
+        loadPumpDetails();
+
+        btnEditPump.setOnClickListener(v -> showEditDialog());
 
         Button btnScan = findViewById(R.id.btnScan);
         Button btnCheck = findViewById(R.id.btnCheck);
 
+        // হিস্ট্রি বাটন ক্লিক লজিক
+        btnViewHistory.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, HistoryActivity.class);
+            startActivity(intent);
+        });
+
+        // গাড়ির নম্বর টাইপ করলে অটো ভেরিফিকেশন চেক
         etVehicleNumber.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 checkVerificationStatus(s.toString().trim());
                 layoutResult.setVisibility(View.GONE);
             }
-
             @Override
             public void afterTextChanged(Editable s) {}
         });
 
+        // স্ক্যান বাটন লজিক
         btnScan.setOnClickListener(v -> {
             if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
                     != PackageManager.PERMISSION_GRANTED) {
@@ -94,13 +98,9 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        // ফুয়েল চেক বাটন লজিক
         btnCheck.setOnClickListener(v -> {
-            View view = this.getCurrentFocus();
-            if (view != null) {
-                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
-            }
-
+            hideKeyboard();
             String number = etVehicleNumber.getText().toString().trim();
             String hourInput = etRestrictionTime.getText().toString().trim();
             boolean isVerifiedNow = swVerify.isChecked();
@@ -110,6 +110,7 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
 
+            // ডাটাবেজ চেক
             if (!db.isVehicleAlreadyVerified(number) && !isVerifiedNow) {
                 showResult(false, "কাগজপত্র সঠিক নয়!");
                 return;
@@ -121,42 +122,34 @@ public class MainActivity extends AppCompatActivity {
 
                 if (canGetFuel) {
                     showResult(true, "অনুমতি আছে\nতেল পাবে");
-                    int verificationValue = isVerifiedNow ? 1 : 0;
-                    db.addFuelEntry(number, verificationValue);
+                    db.addFuelEntry(number, isVerifiedNow ? 1 : 0);
                     checkVerificationStatus(number);
                 } else {
                     showResult(false, "দুঃখিত!\nসময় হয়নি");
                 }
-            } catch (NumberFormatException e) {
-                Toast.makeText(this, "সঠিক ঘণ্টা লিখুন", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "সঠিক তথ্য দিন", Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    // পাম্পের নাম ও ঠিকানা সেভ করার মেথড
-    private void savePumpDetails(String name, String address) {
-        SharedPreferences sharedPreferences = getSharedPreferences("PumpSettings", MODE_PRIVATE);
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-        editor.putString("pump_name", name);
-        editor.putString("pump_address", address);
-        editor.apply();
-        Toast.makeText(this, "তথ্য সেভ হয়েছে", Toast.LENGTH_SHORT).show();
+    private void hideKeyboard() {
+        View view = this.getCurrentFocus();
+        if (view != null) {
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+        }
     }
 
-    // পাম্পের নাম ও ঠিকানা লোড করার মেথড
     private void loadPumpDetails() {
         SharedPreferences sharedPreferences = getSharedPreferences("PumpSettings", MODE_PRIVATE);
-        String name = sharedPreferences.getString("pump_name", "পাম্পের নাম সেট করুন");
-        String address = sharedPreferences.getString("pump_address", "ঠিকানা সেট করুন");
-        tvPumpName.setText(name);
-        tvPumpAddress.setText(address);
+        tvPumpName.setText(sharedPreferences.getString("pump_name", "পাম্পের নাম সেট করুন"));
+        tvPumpAddress.setText(sharedPreferences.getString("pump_address", "ঠিকানা সেট করুন"));
     }
 
-    // এডিট ডায়ালগ বক্স দেখানোর মেথড
     private void showEditDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("পাম্পের তথ্য পরিবর্তন");
-
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(50, 20, 50, 20);
@@ -172,32 +165,27 @@ public class MainActivity extends AppCompatActivity {
         layout.addView(inputAddress);
 
         builder.setView(layout);
-
         builder.setPositiveButton("সেভ", (dialog, which) -> {
             String name = inputName.getText().toString().trim();
             String address = inputAddress.getText().toString().trim();
             if (!name.isEmpty()) {
-                savePumpDetails(name, address);
+                SharedPreferences.Editor editor = getSharedPreferences("PumpSettings", MODE_PRIVATE).edit();
+                editor.putString("pump_name", name);
+                editor.putString("pump_address", address);
+                editor.apply();
                 loadPumpDetails();
             }
         });
-        builder.setNegativeButton("বাতিল", (dialog, which) -> dialog.cancel());
+        builder.setNegativeButton("বাতিল", null);
         builder.show();
     }
 
     private void showResult(boolean success, String message) {
         layoutResult.setVisibility(View.VISIBLE);
-        if (success) {
-            tvResultIcon.setText("✓");
-            tvResultIcon.setTextColor(Color.parseColor("#2E7D32"));
-            tvResultMessage.setText(message);
-            tvResultMessage.setTextColor(Color.parseColor("#2E7D32"));
-        } else {
-            tvResultIcon.setText("✕");
-            tvResultIcon.setTextColor(Color.RED);
-            tvResultMessage.setText(message);
-            tvResultMessage.setTextColor(Color.RED);
-        }
+        tvResultIcon.setText(success ? "✓" : "✕");
+        tvResultIcon.setTextColor(success ? Color.parseColor("#2E7D32") : Color.RED);
+        tvResultMessage.setText(message);
+        tvResultMessage.setTextColor(success ? Color.parseColor("#2E7D32") : Color.RED);
     }
 
     private void checkVerificationStatus(String number) {
@@ -215,8 +203,11 @@ public class MainActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == SCAN_REQUEST_CODE && resultCode == RESULT_OK && data != null) {
             String scannedText = data.getStringExtra("scanned_text");
-            etVehicleNumber.setText(scannedText);
-            checkVerificationStatus(scannedText);
+
+            if (scannedText != null) {
+                etVehicleNumber.setText(scannedText);
+                checkVerificationStatus(scannedText);
+            }
             layoutResult.setVisibility(View.GONE);
         }
     }
